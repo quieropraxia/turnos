@@ -63,7 +63,7 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
   </form>
 </section>
 <section id="fin" hidden>
-  <h1 tabindex="-1" id="t1">Falta la seña para confirmar</h1>
+  <h1 tabindex="-1" id="t1">Tu horario quedó reservado</h1>
   <p id="t2"></p>
   <h2 id="tr" hidden>Seña por transferencia (recomendado)</h2>
   <p id="t4"></p>
@@ -127,10 +127,10 @@ $('f').onsubmit=function(ev){
 };
 function fin(r){
   $('form').hidden=true;$('fin').hidden=false;
-  $('t2').textContent='Te reservé el '+r.cuando+' ('+r.servicio.toLowerCase()+')'+(r.direccion?', en '+r.direccion:'')+'.';
+  $('t2').textContent='Es el '+r.cuando+' ('+r.servicio.toLowerCase()+')'+(r.direccion?', en '+r.direccion:'')+'. Falta confirmarlo conmigo por WhatsApp'+(r.mp?', o pagando con Mercado Pago':'')+'.';
   $('t4').textContent='Transferí la seña de '+plata(r.sena)+' y mandame el comprobante por WhatsApp. Cuando vea el pago, te confirmo el turno.';
   $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Te paso los datos para la transferencia por WhatsApp.';
-  if(r.mp){$('t1').textContent='Falta el pago para confirmar';$('mp').hidden=$('tr').hidden=false;
+  if(r.mp){$('mp').hidden=$('tr').hidden=false;
     $('m1').href=r.mp.sena;$('m1').hidden=!r.mp.sena;$('m1').textContent='Pagar la seña, '+plata(r.sena);
     $('m2').href=r.mp.total;$('m2').hidden=!r.mp.total;$('m2').textContent='Pagar el total, '+plata(r.precio);
     $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes los pagás en la sesión.'}
