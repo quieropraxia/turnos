@@ -33,6 +33,12 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
 .ir:disabled{opacity:.6}.ir.otro{background:#fff;color:var(--azul)}
 :focus-visible{outline:3px solid #5b9bd8;outline-offset:2px}
 .error{color:var(--error);font-weight:600;margin-top:14px}
+.pasos{margin:0 0 4px;padding-left:22px}.pasos li{margin-bottom:6px}
+.op{display:flex;gap:12px;align-items:flex-start;padding:9px 0;cursor:pointer}.op input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--azul);flex:none}
+.cartel{background:#1d6b45;color:#fff;border-radius:12px;padding:22px 20px;margin-bottom:20px}
+.cartel h1{font-size:32px;margin:0 0 10px;outline:0}.cartel p{margin:0;font-size:18px}.cartel #t0{font-weight:700;font-size:21px}
+.cartel.neutro{background:var(--suave);color:var(--tinta)}
+.estado{border:1px solid #d9b65c;background:#fdf5df;border-radius:10px;padding:14px 16px}
 .caja{background:var(--suave);border-radius:10px;padding:16px;margin:18px 0;white-space:pre-line;overflow-wrap:anywhere}
 </style>
 </head>
@@ -46,30 +52,36 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
 </section>
 <section id="form">
   <h1>Reservá tu turno en Quieropraxia</h1>
-  <p class="gris" id="intro">Cada sesión dura entre 45 minutos y 1 hora.</p>
+  <p id="intro">Las sesiones duran entre 45 minutos y 1 hora, y se atiende con reserva previa.</p>
+  <h2>Cómo es la reserva</h2>
+  <ol class="pasos"><li>Seleccionás el servicio, el día y la hora, y completás tus datos.</li><li id="p2">Abonás la seña.</li><li id="p3">Enviás el comprobante por WhatsApp y recibís la confirmación del turno.</li></ol>
+  <p class="gris" id="sena"></p>
   <p id="carga" role="status">Buscando horarios libres...</p>
   <form id="f" hidden novalidate>
-    <h2>Qué necesitás</h2><fieldset id="servs" aria-label="Servicio"></fieldset>
+    <h2>Servicio</h2><fieldset id="servs" aria-label="Servicio"></fieldset>
     <h2>Día y hora</h2><div class="dias" id="dias"></div><div class="horas" id="horas"></div>
     <h2>Tus datos</h2>
     <label class="c">Nombre y apellido<input name="nombre" autocomplete="name" maxlength="60"></label>
     <label class="c">Celular<input name="telefono" type="tel" autocomplete="tel" maxlength="20"></label>
-    <label class="c">Mail (opcional, para avisarte cuando confirme)<input name="mail" type="email" autocomplete="email" maxlength="100"></label>
-    <label class="c">Qué te molesta (opcional)<textarea name="motivo" rows="2" maxlength="300"></textarea></label>
+    <label class="c">Mail (opcional, para recibir la confirmación)<input name="mail" type="email" autocomplete="email" maxlength="100"></label>
+    <label class="c">Motivo de la consulta (opcional)<textarea name="motivo" rows="2" maxlength="300"></textarea></label>
+    <h2>Datos de salud</h2>
+    <p class="gris">Opcional. Sirven para adaptar la sesión y atenderte con seguridad. Solo los ve Danilo. Marcá lo que corresponda.</p>
+    <fieldset id="salud" aria-label="Datos de salud"></fieldset>
+    <label class="c" style="margin-top:12px">Medicación, lesiones u otros antecedentes<textarea name="antecedentes" rows="2" maxlength="300"></textarea></label>
     <label class="web" aria-hidden="true">Web<input name="web" tabindex="-1" autocomplete="off"></label>
-    <p class="gris" id="sena"></p>
     <p class="error" id="err" role="alert"></p>
     <button class="ir" id="ok">Reservar turno</button>
   </form>
 </section>
 <section id="fin" hidden>
-  <h1 tabindex="-1" id="t1">Tu horario quedó reservado</h1>
-  <p id="t2"></p>
-  <h2 id="tr" hidden>Seña por transferencia (recomendado)</h2>
+  <div class="cartel" id="cartel"><h1 tabindex="-1" id="t1">Turno reservado</h1><p id="t0"></p><p id="t2"></p></div>
+  <p class="estado" id="t5" hidden></p>
+  <h2 id="tr" hidden>Pago de la seña por transferencia (recomendado)</h2>
   <p id="t4"></p>
   <div class="caja" id="t3"></div>
-  <a class="ir" id="wa" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>
-  <div id="mp" hidden><h2>O pagar con Mercado Pago</h2><p>Elegí si pagás la seña o el total. El turno se confirma automáticamente al pagar, sin mandar comprobante.</p><a class="ir otro" id="m1"></a><a class="ir otro" id="m2"></a><p class="gris" id="m3" style="margin-top:12px"></p></div>
+  <a class="ir" id="wa" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+  <div id="mp" hidden><h2>O pagar con Mercado Pago</h2><p>Podés abonar la seña o el total. El turno se confirma automáticamente al acreditarse el pago, sin enviar comprobante.</p><a class="ir otro" id="m1"></a><a class="ir otro" id="m2"></a><p class="gris" id="m3" style="margin-top:12px"></p></div>
   <a class="ir otro" id="mapa" target="_blank" rel="noopener">Cómo llegar</a>
 </section>
 </main>
@@ -96,7 +108,12 @@ function pintar(){
   if(!$('servs').children.length)D.servicios.forEach(function(s,i){
     var l=el('label',null,$('servs'));l.className='serv';var r=el('input',null,l);r.type='radio';r.name='servicio';r.value=s.id;r.checked=!i;
     var c=el('span',null,l),b=el('b',null,c);el('span',s.nombre,b).style.flex='1';el('span',plata(s.precio),b).style.flex='none';el('small',s.detalle,c)});
-  $('sena').textContent='Para confirmar se pide una seña de '+plata(D.sena)+' por transferencia. Si cancelás con menos de 24 horas, la seña no se devuelve.'+(D.mp?' También podés pagar con Mercado Pago, la seña o el total, y el turno se confirma solo.':'');
+  if(D.salud&&!$('salud').children.length)D.salud.forEach(function(s,i){
+    var l=el('label',null,$('salud'));l.className='op';var c=el('input',null,l);c.type='checkbox';c.value=s;el('span',s,l);
+    c.onchange=function(){if(!c.checked)return;var fin=D.salud.length-1;[].forEach.call($('salud').querySelectorAll('input'),function(x,j){if(i===fin?j!==fin:j===fin)x.checked=false})}});
+  $('p2').textContent='Abonás la seña de '+plata(D.sena)+' por transferencia bancaria'+(D.mp?', o la seña o el total con Mercado Pago.':'.');
+  $('p3').textContent='Enviás el comprobante por WhatsApp y recibís la confirmación del turno.'+(D.mp?' Con Mercado Pago se confirma automáticamente.':'');
+  $('sena').textContent='Las cancelaciones se avisan con al menos 24 horas de anticipación. De lo contrario, la seña no se devuelve.';
   if(!D.dias.some(function(d){return d.fecha===sel.fecha}))sel={fecha:D.dias[0].fecha};
   dias();horas();
 }
@@ -115,7 +132,8 @@ function horas(){
 }
 $('f').onsubmit=function(ev){
   ev.preventDefault();var f=$('f'),d={fecha:sel.fecha,hora:sel.hora,prueba:PRUEBA};
-  ['servicio','nombre','telefono','mail','motivo','web'].forEach(function(k){d[k]=f.elements[k].value});
+  ['servicio','nombre','telefono','mail','motivo','antecedentes','web'].forEach(function(k){d[k]=f.elements[k].value});
+  d.salud=[].map.call($('salud').querySelectorAll('input:checked'),function(x){return x.value});
   $('err').textContent='';
   if(!d.hora){$('err').textContent='Elegí un horario.';return}
   $('ok').disabled=true;$('ok').textContent='Reservando...';
@@ -127,13 +145,14 @@ $('f').onsubmit=function(ev){
 };
 function fin(r){
   $('form').hidden=true;$('fin').hidden=false;
-  $('t2').textContent='Es el '+r.cuando+' ('+r.servicio.toLowerCase()+')'+(r.direccion?', en '+r.direccion:'')+'. Falta confirmarlo conmigo por WhatsApp'+(r.mp?', o pagando con Mercado Pago':'')+'.';
-  $('t4').textContent='Transferí la seña de '+plata(r.sena)+' y mandame el comprobante por WhatsApp. Cuando vea el pago, te confirmo el turno.';
-  $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Te paso los datos para la transferencia por WhatsApp.';
+  $('t0').textContent=r.cuando.charAt(0).toUpperCase()+r.cuando.slice(1);$('t2').textContent=r.servicio+(r.direccion?'. '+r.direccion:'');
+  $('t5').hidden=false;$('t5').textContent='Pendiente de confirmación. El horario está reservado a tu nombre y se confirma por WhatsApp'+(r.mp?', o al pagar con Mercado Pago':'')+'.';
+  $('t4').textContent='Transferí la seña de '+plata(r.sena)+' y enviá el comprobante por WhatsApp. Una vez verificado el pago, recibirás la confirmación del turno.';
+  $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Los datos para la transferencia se envían por WhatsApp.';
   if(r.mp){$('mp').hidden=$('tr').hidden=false;
     $('m1').href=r.mp.sena;$('m1').hidden=!r.mp.sena;$('m1').textContent='Pagar la seña, '+plata(r.sena);
     $('m2').href=r.mp.total;$('m2').hidden=!r.mp.total;$('m2').textContent='Pagar el total, '+plata(r.precio);
-    $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes los pagás en la sesión.'}
+    $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes se abonan en la sesión.'}
   if(r.whatsapp){$('wa').href='https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent('Hola Danilo, soy '+r.nombre+'. Reservé para el '+r.cuando+'.');
     if(!r.transferencia)$('wa').textContent='Escribirme por WhatsApp'}else $('wa').hidden=true;
   if(r.mapa)$('mapa').href=r.mapa;else $('mapa').hidden=true;
@@ -150,9 +169,9 @@ function admin(id,t){
 }
 function volvio(id){
   $('form').hidden=true;$('fin').hidden=false;$('t3').hidden=$('wa').hidden=$('mapa').hidden=true;
-  $('t1').textContent='Revisando tu pago...';
+  $('t1').textContent='Revisando tu pago...';$('cartel').className='cartel neutro';
   pedir('pago',[id]).then(function(r){
-    if(r.estado==='pagado'){$('t1').textContent='Tu turno está confirmado';
+    if(r.estado==='pagado'){$('t1').textContent='Turno confirmado';$('cartel').className='cartel';
       $('t2').textContent='Te espero el '+r.cuando+(r.direccion?' en '+r.direccion:'')+'. Recibimos tu pago de '+plata(r.monto)+'. '+r.saldo;
       if(r.mapa){$('mapa').href=r.mapa;$('mapa').hidden=false}}
     else if(r.estado==='rechazado'){$('t1').textContent='El pago no se hizo';$('t2').textContent='Mercado Pago rechazó el pago. Tu horario sigue reservado a la espera: podés intentar de nuevo con otro medio o escribirme por WhatsApp.'}
