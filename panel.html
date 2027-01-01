@@ -32,17 +32,17 @@ p{margin:2px 0;overflow-wrap:anywhere}.gris{color:var(--gris)}
 </head>
 <body>
 <main>
-<header><h1>Reservas por la página</h1><button id="act">Actualizar</button></header>
+<header><h1>Mis turnos</h1><button id="act">Actualizar</button></header>
 <div id="todo" hidden>
-  <input id="q" type="search" placeholder="Buscar por nombre, celular o motivo" aria-label="Buscar">
+  <input id="q" type="search" placeholder="Buscar por nombre o celular" aria-label="Buscar">
   <nav id="tabs"></nav>
 </div>
-<p id="est" role="status">Cargando reservas...</p>
+<p id="est" role="status">Cargando turnos...</p>
 <div id="lista"></div>
 </main>
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTrm47wOaDUS9iaHGkQHHMpHv6BsrQMs0MJKwhUf7LbQHNTbc_O0rsZtY1VcmdesXn/exec';
-var K=new URLSearchParams(location.hash.slice(1)).get('k')||'',L=[],tab='pend',$=function(i){return document.getElementById(i)};
+var K=new URLSearchParams(location.hash.slice(1)).get('k')||'',L=[],tab='pend',tope=50,$=function(i){return document.getElementById(i)};
 function pedir(f,a){
   return fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({f:f,a:a})}).then(function(r){return r.json()})
    .catch(function(){throw new Error('No hay conexión con la agenda. Probá de nuevo en un minuto.')})
@@ -53,19 +53,21 @@ function plata(n){return '$'+String(n).replace(/\B(?=(\d{3})+$)/g,'.')}
 function wa(t){return 'https://wa.me/'+(/^09\d{7}$/.test(t)?'598'+t.slice(1):/^9\d{7}$/.test(t)?'598'+t:t)}
 function simple(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function grupo(r){return r.inicio<Date.now()-36e5?'pas':r.pendiente?'pend':'prox'}
-var N={pend:'Pendientes',prox:'Confirmadas',pas:'Pasadas'},V={pend:'No hay reservas pendientes.',prox:'No hay reservas confirmadas por venir.',pas:'Todavía no hay reservas pasadas.'};
+var N={pend:'Pendientes',prox:'Próximas',pas:'Pasadas'},V={pend:'No hay reservas pendientes.',prox:'No hay turnos confirmados por venir.',pas:'Todavía no hay turnos pasados.'};
 function pintar(){
   var q=simple($('q').value.trim()),c={pend:0,prox:0,pas:0};L.forEach(function(r){c[grupo(r)]++});
   $('tabs').textContent='';
-  Object.keys(N).forEach(function(k){var b=el('button',N[k]+' '+c[k],$('tabs'));b.setAttribute('aria-pressed',k===tab&&!q);b.onclick=function(){tab=k;$('q').value='';pintar()}});
+  Object.keys(N).forEach(function(k){var b=el('button',N[k]+' '+c[k],$('tabs'));b.setAttribute('aria-pressed',k===tab&&!q);b.onclick=function(){tab=k;tope=50;$('q').value='';pintar()}});
   var v=L.filter(function(r){return q?simple([r.nombre,r.tel,r.motivo,r.mail].join(' ')).indexOf(q)>=0:grupo(r)===tab});
   v.sort(function(a,b){return tab==='pas'||q?b.inicio-a.inicio:a.inicio-b.inicio});
   $('lista').textContent='';$('est').className='gris';$('est').textContent=v.length?'':q?'No encontré a nadie con esa búsqueda.':V[tab];
-  v.forEach(tarjeta);
+  v.slice(0,tope).forEach(tarjeta);
+  if(v.length>tope){var mas=el('button','Ver más ('+(v.length-tope)+')',$('lista'));mas.style.cssText='width:100%;margin-top:16px';mas.onclick=function(){tope+=50;pintar()}}
 }
 function tarjeta(r){
   var a=el('article',null,$('lista')),g=grupo(r);
-  el('h2',r.nombre,a);el('p',r.cuando.charAt(0).toUpperCase()+r.cuando.slice(1)+(r.pendiente?g==='pas'?' (no se confirmó)':' (pendiente)':' (confirmada)'),a);
+  el('h2',r.nombre,a);el('p',r.cuando.charAt(0).toUpperCase()+r.cuando.slice(1)+(r.pendiente?g==='pas'?' (no se confirmó)':' (pendiente)':r.mano?'':' (confirmada)'),a);
+  if(r.mano){el('p','Anotado en el calendario',a,'gris');if(r.motivo)el('p',r.motivo,a);return}
   el('p',r.servicio.replace(/\$(\d+)/,function(m,n){return plata(n)}),a,'gris');
   if(r.motivo)el('p','Le molesta: '+r.motivo,a);
   el('p',r.tel+(r.mail?', '+r.mail:''),a,'gris');
@@ -90,7 +92,7 @@ function tarjeta(r){
   if(r.tel){var w=el('a','WhatsApp',d,'b');w.href=wa(r.tel);w.target='_blank';w.rel='noopener'}
 }
 function cargar(){
-  $('act').disabled=true;$('est').className='gris';$('est').textContent='Cargando reservas...';
+  $('act').disabled=true;$('est').className='gris';$('est').textContent='Cargando turnos...';
   pedir('panel',[K]).then(function(x){L=x;$('todo').hidden=false;if(!L.some(function(r){return grupo(r)==='pend'})&&tab==='pend')tab='prox';pintar()})
    .catch(function(e){$('est').className='error';$('est').textContent=e.message}).then(function(){$('act').disabled=false});
 }
