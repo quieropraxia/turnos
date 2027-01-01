@@ -65,9 +65,10 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
 <section id="fin" hidden>
   <h1 tabindex="-1" id="t1">Falta la seña para confirmar</h1>
   <p id="t2"></p>
-  <div id="mp" hidden><h2>Pagar con Mercado Pago</h2><p>Elegí si pagás solo la seña o el total. El turno se confirma solo y no tenés que mandar comprobante.</p><a class="ir" id="m1"></a><a class="ir otro" id="m2"></a><p class="gris" id="m3" style="margin-top:12px"></p><h2>O dejar la seña por transferencia</h2></div>
+  <h2 id="tr" hidden>Seña por transferencia (recomendado)</h2>
   <div class="caja" id="t3"></div>
   <a class="ir" id="wa" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>
+  <div id="mp" hidden><h2>O pagar con Mercado Pago</h2><p>Elegí si pagás solo la seña o el total. El turno se confirma solo y no tenés que mandar comprobante.</p><a class="ir otro" id="m1"></a><a class="ir otro" id="m2"></a><p class="gris" id="m3" style="margin-top:12px"></p></div>
   <a class="ir otro" id="mapa" target="_blank" rel="noopener">Cómo llegar</a>
 </section>
 </main>
@@ -127,11 +128,10 @@ function fin(r){
   $('form').hidden=true;$('fin').hidden=false;
   $('t2').textContent='Te guardé el '+r.cuando+' ('+r.servicio.toLowerCase()+'). El turno queda firme cuando te lo confirmo.'+(r.direccion?' Es en '+r.direccion+'.':'');
   $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Te paso los datos para la transferencia por WhatsApp.';
-  if(r.mp){$('t1').textContent='Falta el pago para confirmar';$('mp').hidden=false;
+  if(r.mp){$('t1').textContent='Falta el pago para confirmar';$('mp').hidden=$('tr').hidden=false;
     $('m1').href=r.mp.sena;$('m1').hidden=!r.mp.sena;$('m1').textContent='Pagar la seña, '+plata(r.sena);
     $('m2').href=r.mp.total;$('m2').hidden=!r.mp.total;$('m2').textContent='Pagar el total, '+plata(r.precio);
-    $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes los pagás en la sesión.';
-    $('wa').className='ir otro'}
+    $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes los pagás en la sesión.'}
   if(r.whatsapp){$('wa').href='https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent('Hola Danilo, soy '+r.nombre+'. Reservé para el '+r.cuando+'.');
     if(!r.transferencia)$('wa').textContent='Escribirme por WhatsApp'}else $('wa').hidden=true;
   if(r.mapa)$('mapa').href=r.mapa;else $('mapa').hidden=true;
