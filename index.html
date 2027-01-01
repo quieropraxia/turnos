@@ -77,7 +77,7 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
 <section id="fin" hidden>
   <div class="cartel" id="cartel"><h1 tabindex="-1" id="t1">Turno reservado</h1><p id="t0"></p><p id="t2"></p></div>
   <p class="estado" id="t5" hidden></p>
-  <h2 id="tr" hidden>Pago de la seña por transferencia (recomendado)</h2>
+  <h2 id="tr" hidden>Pago por transferencia (recomendado)</h2>
   <p id="t4"></p>
   <div class="caja" id="t3"></div>
   <a class="ir" id="wa" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
@@ -111,11 +111,15 @@ function pintar(){
   if(D.salud&&!$('salud').children.length)D.salud.forEach(function(s,i){
     var l=el('label',null,$('salud'));l.className='op';var c=el('input',null,l);c.type='checkbox';c.value=s;el('span',s,l);
     c.onchange=function(){if(!c.checked)return;var fin=D.salud.length-1;[].forEach.call($('salud').querySelectorAll('input'),function(x,j){if(i===fin?j!==fin:j===fin)x.checked=false})}});
-  $('p2').textContent='Abonás la seña de '+plata(D.sena)+' por transferencia bancaria'+(D.mp?', o la seña o el total con Mercado Pago.':'.');
+  total();$('servs').onchange=total;
   $('p3').textContent='Enviás el comprobante por WhatsApp y recibís la confirmación del turno.'+(D.mp?' Con Mercado Pago se confirma automáticamente.':'');
   $('sena').textContent='Las cancelaciones se avisan con al menos 24 horas de anticipación. De lo contrario, la seña no se devuelve.';
   if(!D.dias.some(function(d){return d.fecha===sel.fecha}))sel={fecha:D.dias[0].fecha};
   dias();horas();
+}
+function total(){
+  var s=D.servicios.filter(function(x){return x.id===$('f').elements.servicio.value})[0];
+  $('p2').textContent='Abonás la seña/adelanto de '+plata(D.sena)+' o el total de '+plata(s.precio)+' ('+s.nombre.toLowerCase()+'), por transferencia bancaria'+(D.mp?' o Mercado Pago.':'.');
 }
 function dias(){
   $('dias').textContent='';
@@ -147,8 +151,8 @@ function fin(r){
   $('form').hidden=true;$('fin').hidden=false;
   $('t0').textContent=r.cuando.charAt(0).toUpperCase()+r.cuando.slice(1);$('t2').textContent=r.servicio+(r.direccion?'. '+r.direccion:'');
   $('t5').hidden=false;$('t5').textContent='Pendiente de confirmación. El horario está reservado a tu nombre y se confirma por WhatsApp'+(r.mp?', o al pagar con Mercado Pago':'')+'.';
-  $('t4').textContent='Transferí la seña de '+plata(r.sena)+' y enviá el comprobante por WhatsApp. Una vez verificado el pago, recibirás la confirmación del turno.';
-  $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Los datos para la transferencia se envían por WhatsApp.';
+  $('t4').textContent='Transferí la seña/adelanto de '+plata(r.sena)+' o el total de '+plata(r.precio)+', y enviá el comprobante por WhatsApp. Una vez verificado el pago, recibirás la confirmación del turno.';
+  $('t3').textContent=r.transferencia?'Seña/adelanto: '+plata(r.sena)+'\nTotal: '+plata(r.precio)+'\n\n'+r.transferencia:'Seña/adelanto: '+plata(r.sena)+'. Total: '+plata(r.precio)+'. Los datos para la transferencia se envían por WhatsApp.';
   if(r.mp){$('mp').hidden=$('tr').hidden=false;
     $('m1').href=r.mp.sena;$('m1').hidden=!r.mp.sena;$('m1').textContent='Pagar la seña, '+plata(r.sena);
     $('m2').href=r.mp.total;$('m2').hidden=!r.mp.total;$('m2').textContent='Pagar el total, '+plata(r.precio);
