@@ -70,6 +70,8 @@ function tarjeta(r){
   if(r.mano){el('p','Anotado en el calendario',a,'gris');if(r.motivo)el('p',r.motivo,a);return}
   el('p',r.servicio.replace(/\$(\d+)/,function(m,n){return plata(n)}),a,'gris');
   if(r.motivo)el('p','Le molesta: '+r.motivo,a);
+  el('p','Datos de salud: '+(r.salud||(r.antecedentes?'':'no completó')),a,r.salud&&r.salud!=='Ninguna de estas'?'pago':'').hidden=!r.salud&&!!r.antecedentes;
+  if(r.antecedentes)el('p','Medicación o antecedentes: '+r.antecedentes,a,'pago');
   el('p',r.tel+(r.mail?', '+r.mail:''),a,'gris');
   if(r.pago)el('p','Pagó '+plata(r.pago)+' por Mercado Pago. '+r.saldo,a,'pago');
   var d=el('div',null,a,'acc'),m=el('p',null,a);m.setAttribute('role','status');
