@@ -64,13 +64,16 @@ label.c input,label.c textarea{display:block;width:100%;margin-top:5px;padding:1
 </section>
 <section id="fin" hidden>
   <h1 tabindex="-1" id="t1">Falta la seña para confirmar</h1>
-  <p id="t2"></p><div class="caja" id="t3"></div>
+  <p id="t2"></p>
+  <div id="mp" hidden><h2>Pagar con Mercado Pago</h2><p>Elegí si pagás solo la seña o el total. El turno se confirma solo y no tenés que mandar comprobante.</p><a class="ir" id="m1"></a><a class="ir otro" id="m2"></a><p class="gris" id="m3" style="margin-top:12px"></p><h2>O dejar la seña por transferencia</h2></div>
+  <div class="caja" id="t3"></div>
   <a class="ir" id="wa" target="_blank" rel="noopener">Mandar comprobante por WhatsApp</a>
   <a class="ir otro" id="mapa" target="_blank" rel="noopener">Cómo llegar</a>
 </section>
 </main>
 <script>
 var API='https://script.google.com/macros/s/AKfycbyTrm47wOaDUS9iaHGkQHHMpHv6BsrQMs0MJKwhUf7LbQHNTbc_O0rsZtY1VcmdesXn/exec';
+var PRUEBA=location.hash==='#prueba';
 function pedir(f,a){
   return fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({f:f,a:a||[]})}).then(function(r){return r.json()})
    .catch(function(){throw new Error('No hay conexión con la agenda. Probá de nuevo en un minuto.')})
@@ -81,7 +84,7 @@ var DS=['dom','lun','mar','mié','jue','vie','sáb'],MS=['ene','feb','mar','abr'
 function el(t,x,p){var e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e}
 function plata(n){return '$'+String(n).replace(/\B(?=(\d{3})+$)/g,'.')}
 function cargar(listo){
-  pedir('datos').then(function(d){D=d;pintar();if(listo)listo()})
+  pedir('datos',[PRUEBA]).then(function(d){D=d;pintar();if(listo)listo()})
    .catch(function(e){$('carga').hidden=false;$('carga').textContent=e.message});
 }
 function pintar(){
@@ -91,7 +94,7 @@ function pintar(){
   if(!$('servs').children.length)D.servicios.forEach(function(s,i){
     var l=el('label',null,$('servs'));l.className='serv';var r=el('input',null,l);r.type='radio';r.name='servicio';r.value=s.id;r.checked=!i;
     var c=el('span',null,l),b=el('b',null,c);el('span',s.nombre,b).style.flex='1';el('span',plata(s.precio),b).style.flex='none';el('small',s.detalle,c)});
-  $('sena').textContent='Para confirmar se pide una seña de '+plata(D.sena)+' por transferencia. Si cancelás con menos de 24 horas, la seña no se devuelve.';
+  $('sena').textContent='Para confirmar se pide una seña de '+plata(D.sena)+' por transferencia. Si cancelás con menos de 24 horas, la seña no se devuelve.'+(D.mp?' También podés pagar con Mercado Pago, la seña o el total, y el turno se confirma solo.':'');
   if(!D.dias.some(function(d){return d.fecha===sel.fecha}))sel={fecha:D.dias[0].fecha};
   dias();horas();
 }
@@ -109,7 +112,7 @@ function horas(){
     b.onclick=function(){sel.hora=h;[].forEach.call($('horas').children,function(x){x.setAttribute('aria-pressed',x===b)})}});
 }
 $('f').onsubmit=function(ev){
-  ev.preventDefault();var f=$('f'),d={fecha:sel.fecha,hora:sel.hora};
+  ev.preventDefault();var f=$('f'),d={fecha:sel.fecha,hora:sel.hora,prueba:PRUEBA};
   ['servicio','nombre','telefono','mail','motivo','web'].forEach(function(k){d[k]=f.elements[k].value});
   $('err').textContent='';
   if(!d.hora){$('err').textContent='Elegí un horario.';return}
@@ -124,6 +127,11 @@ function fin(r){
   $('form').hidden=true;$('fin').hidden=false;
   $('t2').textContent='Te guardé el '+r.cuando+' ('+r.servicio.toLowerCase()+'). El turno queda firme cuando te lo confirmo.'+(r.direccion?' Es en '+r.direccion+'.':'');
   $('t3').textContent=r.transferencia?'Seña: '+plata(r.sena)+'\n'+r.transferencia:'Seña: '+plata(r.sena)+'. Te paso los datos para la transferencia por WhatsApp.';
+  if(r.mp){$('t1').textContent='Falta el pago para confirmar';$('mp').hidden=false;
+    $('m1').href=r.mp.sena;$('m1').hidden=!r.mp.sena;$('m1').textContent='Pagar la seña, '+plata(r.sena);
+    $('m2').href=r.mp.total;$('m2').hidden=!r.mp.total;$('m2').textContent='Pagar el total, '+plata(r.precio);
+    $('m3').textContent='Si pagás la seña, los '+plata(r.precio-r.sena)+' restantes los pagás en la sesión.';
+    $('wa').className='ir otro'}
   if(r.whatsapp){$('wa').href='https://wa.me/'+r.whatsapp+'?text='+encodeURIComponent('Hola Danilo, soy '+r.nombre+'. Reservé para el '+r.cuando+'.');
     if(!r.transferencia)$('wa').textContent='Escribirme por WhatsApp'}else $('wa').hidden=true;
   if(r.mapa)$('mapa').href=r.mapa;else $('mapa').hidden=true;
@@ -138,8 +146,22 @@ function admin(id,t){
     pedir('resolver',[id,t,v]).then(function(m){$('a4').textContent=m},function(e){botones(true);$('a4').textContent=e.message})}};
   $('si').onclick=ir(true);$('no').onclick=ir(false);
 }
-var H=new URLSearchParams(location.hash.slice(1));
-if(H.get('ev'))admin(H.get('ev'),H.get('t'));else cargar();
+function volvio(id){
+  $('form').hidden=true;$('fin').hidden=false;$('t3').hidden=$('wa').hidden=$('mapa').hidden=true;
+  $('t1').textContent='Revisando tu pago...';
+  pedir('pago',[id]).then(function(r){
+    if(r.estado==='pagado'){$('t1').textContent='Tu turno está confirmado';
+      $('t2').textContent='Te espero el '+r.cuando+(r.direccion?' en '+r.direccion:'')+'. Recibimos tu pago de '+plata(r.monto)+'. '+r.saldo;
+      if(r.mapa){$('mapa').href=r.mapa;$('mapa').hidden=false}}
+    else if(r.estado==='rechazado'){$('t1').textContent='El pago no se hizo';$('t2').textContent='Mercado Pago rechazó el pago. Tu horario sigue reservado a la espera: podés intentar de nuevo con otro medio o escribirme por WhatsApp.'}
+    else if(r.estado==='revisar'){$('t1').textContent='Recibimos tu pago';$('t2').textContent='No pude confirmar el turno automáticamente. Te escribo para coordinarlo.'}
+    else{$('t1').textContent='Tu pago está en proceso';$('t2').textContent='Cuando se acredite, el turno se confirma solo.'}
+  },function(e){$('t1').textContent='No pude revisar el pago';$('t2').textContent=e.message+' Si el pago se hizo, el turno se confirma solo.'});
+}
+var H=new URLSearchParams(location.hash.slice(1)),Q=new URLSearchParams(location.search);
+var PG=Q.get('payment_id')||Q.get('collection_id');
+if(location.search)history.replaceState(null,'',location.pathname+location.hash);
+if(/^\d+$/.test(PG||''))volvio(PG);else if(H.get('ev'))admin(H.get('ev'),H.get('t'));else cargar();
 </script>
 </body>
 </html>
