@@ -79,6 +79,14 @@ function tarjeta(r){
     si.onclick=function(){ir(true)};
     no.onclick=function(){if(seg)return ir(false);seg=1;no.textContent='Sí, rechazar';m.textContent='Se borra el turno y la hora queda libre.'};
   }
+  if(g==='prox'){
+    var ca=el('button','Cancelar turno',d),s2=0;
+    ca.onclick=function(){
+      if(!s2){s2=1;ca.textContent='Sí, cancelar';m.textContent='Se borra el turno y la hora queda libre.'+(r.mail?' Le llega un aviso por mail.':' No dejó mail: avisale vos.')+(r.pago?' Pagó '+plata(r.pago)+': la devolución la hacés vos desde Mercado Pago.':'');return}
+      ca.disabled=true;m.className='';m.textContent='Cancelando...';
+      pedir('cancelar',[r.id,r.token]).then(function(t){L.splice(L.indexOf(r),1);pintar();$('est').textContent=r.nombre+': '+t},
+        function(e){ca.disabled=false;m.className='error';m.textContent=e.message})};
+  }
   if(r.tel){var w=el('a','WhatsApp',d,'b');w.href=wa(r.tel);w.target='_blank';w.rel='noopener'}
 }
 function cargar(){
