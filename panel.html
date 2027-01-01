@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Reservas de Quieropraxia</title>
+<style>
+:root{--tinta:#14263a;--azul:#14406b;--suave:#e8eff6;--linea:#c3d0dd;--gris:#526579;--error:#a3262a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--tinta);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:28px;line-height:1.15;margin:0;letter-spacing:-.02em}
+button,a.b{font:inherit;font-weight:600;color:var(--azul);background:#fff;border:1px solid var(--azul);border-radius:10px;min-height:46px;padding:8px 14px;cursor:pointer;text-decoration:none;text-align:center}
+button:disabled{opacity:.6}
+.lleno{background:var(--azul);color:#fff}
+input{display:block;width:100%;margin:16px 0 12px;padding:12px;font:inherit;color:inherit;border:1px solid #8296aa;border-radius:10px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+nav button{padding:8px 4px;border-color:var(--linea);color:var(--tinta);font-size:16px}
+nav button[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+article{border-bottom:1px solid var(--linea);padding:18px 0}
+h2{font-size:20px;margin:0;overflow-wrap:anywhere}
+p{margin:2px 0;overflow-wrap:anywhere}.gris{color:var(--gris)}
+.pago{font-weight:600}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acc>*{flex:1 1 130px}
+.error{color:var(--error);font-weight:600}
+:focus-visible{outline:3px solid #5b9bd8;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Reservas por la página</h1><button id="act">Actualizar</button></header>
+<div id="todo" hidden>
+  <input id="q" type="search" placeholder="Buscar por nombre, celular o motivo" aria-label="Buscar">
+  <nav id="tabs"></nav>
+</div>
+<p id="est" role="status">Cargando reservas...</p>
+<div id="lista"></div>
+</main>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyTrm47wOaDUS9iaHGkQHHMpHv6BsrQMs0MJKwhUf7LbQHNTbc_O0rsZtY1VcmdesXn/exec';
+var K=new URLSearchParams(location.hash.slice(1)).get('k')||'',L=[],tab='pend',$=function(i){return document.getElementById(i)};
+function pedir(f,a){
+  return fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({f:f,a:a})}).then(function(r){return r.json()})
+   .catch(function(){throw new Error('No hay conexión con la agenda. Probá de nuevo en un minuto.')})
+   .then(function(r){if(r.error)throw new Error(r.error);return r.ok});
+}
+function el(t,x,p,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;if(p)p.appendChild(e);return e}
+function plata(n){return '$'+String(n).replace(/\B(?=(\d{3})+$)/g,'.')}
+function wa(t){return 'https://wa.me/'+(/^09\d{7}$/.test(t)?'598'+t.slice(1):/^9\d{7}$/.test(t)?'598'+t:t)}
+function simple(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function grupo(r){return r.inicio<Date.now()-36e5?'pas':r.pendiente?'pend':'prox'}
+var N={pend:'Pendientes',prox:'Confirmadas',pas:'Pasadas'},V={pend:'No hay reservas pendientes.',prox:'No hay reservas confirmadas por venir.',pas:'Todavía no hay reservas pasadas.'};
+function pintar(){
+  var q=simple($('q').value.trim()),c={pend:0,prox:0,pas:0};L.forEach(function(r){c[grupo(r)]++});
+  $('tabs').textContent='';
+  Object.keys(N).forEach(function(k){var b=el('button',N[k]+' '+c[k],$('tabs'));b.setAttribute('aria-pressed',k===tab&&!q);b.onclick=function(){tab=k;$('q').value='';pintar()}});
+  var v=L.filter(function(r){return q?simple([r.nombre,r.tel,r.motivo,r.mail].join(' ')).indexOf(q)>=0:grupo(r)===tab});
+  v.sort(function(a,b){return tab==='pas'||q?b.inicio-a.inicio:a.inicio-b.inicio});
+  $('lista').textContent='';$('est').className='gris';$('est').textContent=v.length?'':q?'No encontré a nadie con esa búsqueda.':V[tab];
+  v.forEach(tarjeta);
+}
+function tarjeta(r){
+  var a=el('article',null,$('lista')),g=grupo(r);
+  el('h2',r.nombre,a);el('p',r.cuando.charAt(0).toUpperCase()+r.cuando.slice(1)+(r.pendiente?g==='pas'?' (no se confirmó)':' (pendiente)':' (confirmada)'),a);
+  el('p',r.servicio.replace(/\$(\d+)/,function(m,n){return plata(n)}),a,'gris');
+  if(r.motivo)el('p','Le molesta: '+r.motivo,a);
+  el('p',r.tel+(r.mail?', '+r.mail:''),a,'gris');
+  if(r.pago)el('p','Pagó '+plata(r.pago)+' por Mercado Pago. '+r.saldo,a,'pago');
+  var d=el('div',null,a,'acc'),m=el('p',null,a);m.setAttribute('role','status');
+  if(g==='pend'){
+    var si=el('button','Confirmar',d,'lleno'),no=el('button','Rechazar',d),seg=0;
+    var ir=function(v){si.disabled=no.disabled=true;m.className='';m.textContent='Guardando...';
+      pedir('resolver',[r.id,r.token,v]).then(function(t){if(v)r.pendiente=false;else L.splice(L.indexOf(r),1);pintar();$('est').textContent=r.nombre+': '+t},
+        function(e){si.disabled=no.disabled=false;m.className='error';m.textContent=e.message})};
+    si.onclick=function(){ir(true)};
+    no.onclick=function(){if(seg)return ir(false);seg=1;no.textContent='Sí, rechazar';m.textContent='Se borra el turno y la hora queda libre.'};
+  }
+  if(r.tel){var w=el('a','WhatsApp',d,'b');w.href=wa(r.tel);w.target='_blank';w.rel='noopener'}
+}
+function cargar(){
+  $('act').disabled=true;$('est').className='gris';$('est').textContent='Cargando reservas...';
+  pedir('panel',[K]).then(function(x){L=x;$('todo').hidden=false;if(!L.some(function(r){return grupo(r)==='pend'})&&tab==='pend')tab='prox';pintar()})
+   .catch(function(e){$('est').className='error';$('est').textContent=e.message}).then(function(){$('act').disabled=false});
+}
+$('act').onclick=cargar;$('q').oninput=pintar;cargar();
+</script>
+</body>
+</html>
